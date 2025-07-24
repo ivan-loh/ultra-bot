@@ -1,0 +1,35 @@
+# Binaries
+ultra-telegram-bot
+tmp/
+
+# Environment files
+env
+
+# Log files
+*.log
+build-errors.log
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Go specific
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+go.work
