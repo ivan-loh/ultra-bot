@@ -1,74 +1,50 @@
 # Deployment
 
-Production deployment configurations for ultra-bot.
+## Docker
 
-## Directory Structure
-
-```
-deployment/
-├── docker/              # Docker build and compose files
-│   ├── Dockerfile       # Multi-stage build (8.42MB final image)
-│   └── docker-compose.yml
-└── kubernetes/          # K8s manifests for cluster deployment
-    ├── namespace.yaml
-    ├── deployment.yaml
-    ├── secret.yaml.template
-    └── README.md
-```
-
-## Quick Start
-
-### Docker Compose
+Build and run:
 
 ```bash
-cd deployment/docker
-cp ../../.env.example .env
-# Edit .env with your bot token
+docker build -t ghcr.io/ivan-loh/ultra-bot:latest -f Dockerfile ..
+docker push ghcr.io/ivan-loh/ultra-bot:latest
+```
+
+Or use compose:
+
+```bash
 docker compose up -d
 ```
 
-### Kubernetes
+## Kubernetes
+
+Create secret from template:
 
 ```bash
-cd deployment/kubernetes
 cp secret.yaml.template secret.yaml
-# Edit secret.yaml with your bot token
-kubectl apply -f .
+# Edit secret.yaml with credentials
 ```
 
-## Container Registry
-
-Public image available at:
-
-```
-ghcr.io/ivan-loh/ultra-bot:latest
-```
-
-## Build
-
-Build the Docker image:
+Deploy:
 
 ```bash
-cd deployment/docker
-docker build -t ghcr.io/ivan-loh/ultra-bot:latest .
+kubectl apply -f namespace.yaml
+kubectl apply -f secret.yaml
+kubectl apply -f deployment.yaml
 ```
 
-## Push to Registry
+View logs:
 
 ```bash
-docker push ghcr.io/ivan-loh/ultra-bot:latest
+kubectl logs -f deployment/ultra-bot -n bots
 ```
 
 ## Environment Variables
 
-- `TELEGRAM_BOT_TOKEN` - Bot authentication token (required)
-- `EASTER_EGG_CHANCE` - Probability factor (default: 100 = 1%)
-- `IMAGE_TEXT_SPLIT` - Image response percentage (default: 50)
+- `TELEGRAM_BOT_TOKEN` - Bot token (required)
+- `EASTER_EGG_CHANCE` - Probability (default: 100)
+- `IMAGE_TEXT_SPLIT` - Image percentage (default: 50)
 - `TZ` - Timezone (default: UTC)
 
-## Security Notes
+## Security
 
-**Never commit secrets:**
-- `.env` files are gitignored
-- `deployment/kubernetes/secret.yaml` is gitignored
-- Use templates (`secret.yaml.template`) for version control
+Never commit `secret.yaml`. Use `secret.yaml.template` for version control.
