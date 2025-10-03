@@ -43,3 +43,6 @@ coverage.html
 
 # Docker logs
 logs/
+
+# Kubernetes secrets (use templates instead)
+deployment/kubernetes/secret.yaml

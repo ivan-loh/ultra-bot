@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ultra-bot
+  namespace: bots
+  labels:
+    app: ultra-bot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ultra-bot
+  template:
+    metadata:
+      labels:
+        app: ultra-bot
+    spec:
+      containers:
+      - name: ultra-bot
+        image: ghcr.io/ivan-loh/ultra-bot:latest
+        imagePullPolicy: Always
+        envFrom:
+        - secretRef:
+            name: ultra-bot-config
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+          limits:
+            memory: "128Mi"
+            cpu: "200m"
+        securityContext:
+          readOnlyRootFilesystem: true
+          runAsNonRoot: false
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+      restartPolicy: Always
