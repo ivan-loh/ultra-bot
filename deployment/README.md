@@ -2,18 +2,26 @@
 
 ## Docker
 
-Build and run:
+Build from project root:
 
 ```bash
-docker build -t ghcr.io/ivan-loh/ultra-bot:latest -f Dockerfile ..
+docker build -f deployment/Dockerfile -t ghcr.io/ivan-loh/ultra-bot:latest .
+```
+
+Push to registry:
+
+```bash
 docker push ghcr.io/ivan-loh/ultra-bot:latest
 ```
 
 Or use compose:
 
 ```bash
+cd deployment
 docker compose up -d
 ```
+
+Note: Binary is built for linux/amd64 architecture via GOARCH=amd64 flag in Dockerfile. Final image is 8.42MB using scratch base.
 
 ## Kubernetes
 
