@@ -20,30 +20,27 @@ func main() {
 	}
 	logging.RotateLogIfNeeded()
 
-	cfg := config.Load()
+	configuration := config.Load()
 	bot.CacheImages()
 
-	b, err := bot.New(cfg)
-	if err != nil {
-		log.Fatal("Failed to create bot:", err)
+	telegramBot, creationError := bot.New(configuration)
+	if creationError != nil {
+		log.Fatal("Failed to create bot:", creationError)
 	}
 
-	// Setup graceful shutdown
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	executionContext, cancelContext := context.WithCancel(context.Background())
+	defer cancelContext()
 
-	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
+	shutdownSignalChannel := make(chan os.Signal, 1)
+	signal.Notify(shutdownSignalChannel, os.Interrupt, syscall.SIGTERM)
 
-	// Start bot in goroutine
-	go b.Start(ctx)
+	go telegramBot.Start(executionContext)
 
-	// Wait for shutdown signal
-	<-sigChan
+	<-shutdownSignalChannel
 	log.Println("Interrupt received, initiating shutdown...")
 
-	cancel()
-	time.Sleep(2 * time.Second) // Allow in-flight operations to complete
+	cancelContext()
+	time.Sleep(2 * time.Second)
 
 	log.Println("Bot stopped gracefully")
 }

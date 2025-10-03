@@ -1,6 +1,7 @@
 package bot
 
 import (
+	"context"
 	"testing"
 	"math/rand"
 
@@ -56,7 +57,7 @@ func TestHandleCommand(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// Set random seed for deterministic tests
-			rand.Seed(tt.seed)
+			bot.Random = rand.New(rand.NewSource(tt.seed))
 
 			// Clear previous messages
 			mockAPI.ClearMessages()
@@ -84,7 +85,7 @@ func TestHandleCommand(t *testing.T) {
 			}
 
 			// Handle command
-			bot.handleCommand(message)
+			bot.handleCommand(context.Background(), message)
 
 			// Check sent messages
 			sentMessages := mockAPI.GetSentMessages()
@@ -143,7 +144,7 @@ func TestHandleCommand_EasterEgg(t *testing.T) {
 	}
 
 	// Handle command
-	bot.handleCommand(message)
+	bot.handleCommand(context.Background(), message)
 
 	// Check sent messages
 	sentMessages := mockAPI.GetSentMessages()

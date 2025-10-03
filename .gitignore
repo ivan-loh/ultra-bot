@@ -46,3 +46,6 @@ logs/
 
 # Kubernetes secrets (use templates instead)
 deployment/kubernetes/secret.yaml
+
+# AI assistant cache
+.claude/

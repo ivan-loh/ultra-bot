@@ -1,36 +1,38 @@
 package bot
 
 import (
+	"context"
 	"log"
-	"math/rand"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
 
-func (b *Bot) handleCommand(message *tgbotapi.Message) {
-	cmd := message.Command()
-	user := message.From.UserName
-	if user == "" {
-		user = message.From.FirstName
+func (bot *Bot) handleCommand(ctx context.Context, incomingMessage *tgbotapi.Message) {
+	commandName := incomingMessage.Command()
+	username := incomingMessage.From.UserName
+	if username == "" {
+		username = incomingMessage.From.FirstName
 	}
 
-	log.Printf("Command /%s from @%s (ID: %d)", cmd, user, message.From.ID)
+	log.Printf("Command /%s from @%s (ID: %d)", commandName, username, incomingMessage.From.ID)
 
-	switch cmd {
+	switch commandName {
 	case "ultra", "ultrathink":
-		if rand.Intn(b.Config.GundamChance) == 0 {
-			if rand.Intn(2) == 0 {
-				log.Printf("Gundam easter egg triggered! (1/%d chance)", b.Config.GundamChance)
-				b.sendGundamImage(message)
+		easterEggRoll := bot.Random.Intn(bot.Config.GundamChance)
+		if easterEggRoll == 0 {
+			mobileSuitChoice := bot.Random.Intn(2)
+			if mobileSuitChoice == 0 {
+				log.Printf("Gundam easter egg triggered! (1/%d chance)", bot.Config.GundamChance)
+				bot.sendGundamImage(incomingMessage)
 			} else {
-				log.Printf("Zaku easter egg triggered! (1/%d chance)", b.Config.GundamChance)
-				b.sendZakuImage(message)
+				log.Printf("Zaku easter egg triggered! (1/%d chance)", bot.Config.GundamChance)
+				bot.sendZakuImage(incomingMessage)
 			}
 		} else {
 			log.Printf("Sending random loading message")
-			b.sendLoadingMessage(message)
+			bot.sendLoadingMessage(incomingMessage)
 		}
 	default:
-		log.Printf("Unknown command: /%s", cmd)
+		log.Printf("Unknown command: /%s", commandName)
 	}
 }

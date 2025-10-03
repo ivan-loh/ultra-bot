@@ -2,120 +2,121 @@ package bot
 
 import (
 	"log"
-	"math/rand"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
 
-func (b *Bot) sendGundamImage(message *tgbotapi.Message) {
+func (bot *Bot) sendGundamImage(incomingMessage *tgbotapi.Message) {
 	if CachedGundamImage == nil {
 		log.Printf("Gundam image not cached, using text fallback")
-		b.sendGundamTextMessage(message)
+		bot.sendGundamTextMessage(incomingMessage)
 		return
 	}
 
-	photo := tgbotapi.NewPhoto(message.Chat.ID, tgbotapi.FileBytes{Name: "gundam.jpg", Bytes: CachedGundamImage})
-	photo.Caption = gundamCaption
-	photo.ReplyToMessageID = message.MessageID
+	photoMessage := tgbotapi.NewPhoto(incomingMessage.Chat.ID, tgbotapi.FileBytes{Name: "gundam.jpg", Bytes: CachedGundamImage})
+	photoMessage.Caption = gundamCaption
+	photoMessage.ReplyToMessageID = incomingMessage.MessageID
 
-	err := RetryOperation(func() error {
-		_, err := b.API.Send(photo)
-		return err
+	sendError := RetryOperation(func() error {
+		_, apiError := bot.API.Send(photoMessage)
+		return apiError
 	}, "Send Gundam image")
 
-	if err != nil {
+	if sendError != nil {
 		log.Printf("Falling back to text message")
-		b.sendGundamTextMessage(message)
+		bot.sendGundamTextMessage(incomingMessage)
 	} else {
 		log.Printf("Successfully sent Gundam image")
 	}
 }
 
-func (b *Bot) sendGundamTextMessage(message *tgbotapi.Message) {
-	msg := tgbotapi.NewMessage(message.Chat.ID, gundamCaption)
-	msg.ReplyToMessageID = message.MessageID
+func (bot *Bot) sendGundamTextMessage(incomingMessage *tgbotapi.Message) {
+	textMessage := tgbotapi.NewMessage(incomingMessage.Chat.ID, gundamCaption)
+	textMessage.ReplyToMessageID = incomingMessage.MessageID
 
 	RetryOperation(func() error {
-		_, err := b.API.Send(msg)
-		return err
+		_, apiError := bot.API.Send(textMessage)
+		return apiError
 	}, "Send Gundam text")
 }
 
-func (b *Bot) sendLoadingMessage(message *tgbotapi.Message) {
-	text := loadingMessages[rand.Intn(len(loadingMessages))]
-	msg := tgbotapi.NewMessage(message.Chat.ID, text)
-	msg.ReplyToMessageID = message.MessageID
 
-	err := RetryOperation(func() error {
-		_, err := b.API.Send(msg)
-		return err
+func (bot *Bot) sendLoadingMessage(incomingMessage *tgbotapi.Message) {
+	randomMessageText := loadingMessages[bot.Random.Intn(len(loadingMessages))]
+	textMessage := tgbotapi.NewMessage(incomingMessage.Chat.ID, randomMessageText)
+	textMessage.ReplyToMessageID = incomingMessage.MessageID
+
+	sendError := RetryOperation(func() error {
+		_, apiError := bot.API.Send(textMessage)
+		return apiError
 	}, "Send loading message")
 
-	if err == nil {
-		log.Printf("Sent loading message: %.50s...", text)
+	if sendError == nil {
+		log.Printf("Sent loading message: %.50s...", randomMessageText)
 	}
 }
 
-func (b *Bot) sendGundamLoadingMessage(message *tgbotapi.Message) {
-	text := gundamMessages[rand.Intn(len(gundamMessages))]
-	msg := tgbotapi.NewMessage(message.Chat.ID, text)
-	msg.ReplyToMessageID = message.MessageID
+func (bot *Bot) sendGundamLoadingMessage(incomingMessage *tgbotapi.Message) {
+	randomMessageText := gundamMessages[bot.Random.Intn(len(gundamMessages))]
+	textMessage := tgbotapi.NewMessage(incomingMessage.Chat.ID, randomMessageText)
+	textMessage.ReplyToMessageID = incomingMessage.MessageID
 
-	err := RetryOperation(func() error {
-		_, err := b.API.Send(msg)
-		return err
+	sendError := RetryOperation(func() error {
+		_, apiError := bot.API.Send(textMessage)
+		return apiError
 	}, "Send Gundam loading message")
 
-	if err == nil {
-		log.Printf("Sent Gundam message: %.50s...", text)
+	if sendError == nil {
+		log.Printf("Sent Gundam message: %.50s...", randomMessageText)
 	}
 }
 
-func (b *Bot) sendZakuImage(message *tgbotapi.Message) {
+
+func (bot *Bot) sendZakuImage(incomingMessage *tgbotapi.Message) {
 	if CachedZakuImage == nil {
 		log.Printf("Zaku image not cached, using text fallback")
-		b.sendZakuTextMessage(message)
+		bot.sendZakuTextMessage(incomingMessage)
 		return
 	}
 
-	photo := tgbotapi.NewPhoto(message.Chat.ID, tgbotapi.FileBytes{Name: "zaku.jpg", Bytes: CachedZakuImage})
-	photo.Caption = zakuCaption
-	photo.ReplyToMessageID = message.MessageID
+	photoMessage := tgbotapi.NewPhoto(incomingMessage.Chat.ID, tgbotapi.FileBytes{Name: "zaku.jpg", Bytes: CachedZakuImage})
+	photoMessage.Caption = zakuCaption
+	photoMessage.ReplyToMessageID = incomingMessage.MessageID
 
-	err := RetryOperation(func() error {
-		_, err := b.API.Send(photo)
-		return err
+	sendError := RetryOperation(func() error {
+		_, apiError := bot.API.Send(photoMessage)
+		return apiError
 	}, "Send Zaku image")
 
-	if err != nil {
+	if sendError != nil {
 		log.Printf("Falling back to text message")
-		b.sendZakuTextMessage(message)
+		bot.sendZakuTextMessage(incomingMessage)
 	} else {
 		log.Printf("Successfully sent Zaku image")
 	}
 }
 
-func (b *Bot) sendZakuTextMessage(message *tgbotapi.Message) {
-	msg := tgbotapi.NewMessage(message.Chat.ID, zakuCaption)
-	msg.ReplyToMessageID = message.MessageID
+func (bot *Bot) sendZakuTextMessage(incomingMessage *tgbotapi.Message) {
+	textMessage := tgbotapi.NewMessage(incomingMessage.Chat.ID, zakuCaption)
+	textMessage.ReplyToMessageID = incomingMessage.MessageID
 
 	RetryOperation(func() error {
-		_, err := b.API.Send(msg)
-		return err
+		_, apiError := bot.API.Send(textMessage)
+		return apiError
 	}, "Send Zaku text")
 }
 
-func (b *Bot) sendZakuLoadingMessage(message *tgbotapi.Message) {
-	text := zakuMessages[rand.Intn(len(zakuMessages))]
-	msg := tgbotapi.NewMessage(message.Chat.ID, text)
-	msg.ReplyToMessageID = message.MessageID
+func (bot *Bot) sendZakuLoadingMessage(incomingMessage *tgbotapi.Message) {
+	randomMessageText := zakuMessages[bot.Random.Intn(len(zakuMessages))]
+	textMessage := tgbotapi.NewMessage(incomingMessage.Chat.ID, randomMessageText)
+	textMessage.ReplyToMessageID = incomingMessage.MessageID
 
-	err := RetryOperation(func() error {
-		_, err := b.API.Send(msg)
-		return err
+	sendError := RetryOperation(func() error {
+		_, apiError := bot.API.Send(textMessage)
+		return apiError
 	}, "Send Zaku loading message")
 
-	if err == nil {
-		log.Printf("Sent Zaku message: %.50s...", text)
+	if sendError == nil {
+		log.Printf("Sent Zaku message: %.50s...", randomMessageText)
 	}
 }

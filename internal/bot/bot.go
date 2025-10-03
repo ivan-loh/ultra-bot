@@ -2,7 +2,9 @@ package bot
 
 import (
 	"context"
+	"fmt"
 	"log"
+	"math/rand"
 	"os"
 	"time"
 
@@ -24,12 +26,13 @@ var (
 type Bot struct {
 	API    BotAPI
 	Config *config.Config
+	Random *rand.Rand
 }
 
 func New(cfg *config.Config) (*Bot, error) {
 	api, err := tgbotapi.NewBotAPI(cfg.Token)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to create Telegram bot API: %w", err)
 	}
 
 	return NewWithAPI(api, cfg)
@@ -39,6 +42,7 @@ func NewWithAPI(api BotAPI, cfg *config.Config) (*Bot, error) {
 	bot := &Bot{
 		API:    api,
 		Config: cfg,
+		Random: rand.New(rand.NewSource(time.Now().UnixNano())),
 	}
 
 	if realAPI, ok := api.(*tgbotapi.BotAPI); ok {
@@ -59,10 +63,16 @@ func NewWithAPI(api BotAPI, cfg *config.Config) (*Bot, error) {
 	return bot, nil
 }
 
-func (b *Bot) Start(ctx context.Context) {
-	u := tgbotapi.NewUpdate(0)
-	u.Timeout = 60
-	updates := b.API.GetUpdatesChan(u)
+func (bot *Bot) Start(ctx context.Context) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("Panic recovered in bot.Start: %v", r)
+		}
+	}()
+
+	updateConfig := tgbotapi.NewUpdate(0)
+	updateConfig.Timeout = 60
+	updatesChannel := bot.API.GetUpdatesChan(updateConfig)
 
 	log.Println("Bot started, listening for updates...")
 
@@ -70,50 +80,59 @@ func (b *Bot) Start(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			log.Println("Shutdown signal received, stopping bot...")
-			b.API.StopReceivingUpdates()
+			bot.API.StopReceivingUpdates()
 			return
-		case update := <-updates:
-			if update.Message != nil && update.Message.IsCommand() {
-				b.handleCommand(update.Message)
+		case incomingUpdate := <-updatesChannel:
+			if incomingUpdate.Message != nil && incomingUpdate.Message.IsCommand() {
+				bot.handleCommand(ctx, incomingUpdate.Message)
 			}
 		}
 	}
 }
+
 
 func CacheImages() {
 	cacheImage(config.GundamPath, &CachedGundamImage, "Gundam")
 	cacheImage(config.ZakuPath, &CachedZakuImage, "Zaku")
 }
 
-func cacheImage(path string, cache *[]byte, name string) {
-	if data, err := os.ReadFile(path); err == nil && len(data) > 1000 {
-		*cache = data
-		log.Printf("Cached %s image (%d bytes)", name, len(data))
+func cacheImage(imagePath string, cacheDestination *[]byte, imageName string) {
+	imageData, readError := os.ReadFile(imagePath)
+
+	if readError == nil && len(imageData) > 1000 {
+		*cacheDestination = imageData
+		log.Printf("Cached %s image (%d bytes)", imageName, len(imageData))
 	} else {
-		log.Printf("%s image not cached (file issue or <1KB)", name)
+		log.Printf("%s image not cached (file issue or <1KB)", imageName)
 	}
 }
 
+
 func RetryOperation(operation func() error, operationName string) error {
-	var lastErr error
-	for attempt := 0; attempt < MaxRetries; attempt++ {
-		if err := operation(); err != nil {
-			lastErr = err
-			if attempt < MaxRetries-1 {
-				delay := time.Duration(1<<uint(attempt)) * time.Second
-				if delay > MaxRetryDelay {
-					delay = MaxRetryDelay
+	var lastError error
+
+	for attemptNumber := 0; attemptNumber < MaxRetries; attemptNumber++ {
+		operationError := operation()
+
+		if operationError != nil {
+			lastError = operationError
+
+			if attemptNumber < MaxRetries-1 {
+				retryDelay := time.Duration(1<<uint(attemptNumber)) * time.Second
+				if retryDelay > MaxRetryDelay {
+					retryDelay = MaxRetryDelay
 				}
-				log.Printf("%s failed (attempt %d/%d): %v. Retrying in %v...", operationName, attempt+1, MaxRetries, err, delay)
-				time.Sleep(delay)
+				log.Printf("%s failed (attempt %d/%d): %v. Retrying in %v...", operationName, attemptNumber+1, MaxRetries, operationError, retryDelay)
+				time.Sleep(retryDelay)
 			}
 		} else {
-			if attempt > 0 {
-				log.Printf("%s succeeded after %d retries", operationName, attempt+1)
+			if attemptNumber > 0 {
+				log.Printf("%s succeeded after %d retries", operationName, attemptNumber+1)
 			}
 			return nil
 		}
 	}
-	log.Printf("%s failed after %d attempts: %v", operationName, MaxRetries, lastErr)
-	return lastErr
+
+	log.Printf("%s failed after %d attempts: %v", operationName, MaxRetries, lastError)
+	return lastError
 }

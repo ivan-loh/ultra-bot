@@ -10,173 +10,149 @@ import (
 	"time"
 )
 
-func TestSetup(t *testing.T) {
-	// Create a temporary directory for test log files
+func TestSetupLogging(t *testing.T) {
 	tempDir := t.TempDir()
 	logPath := filepath.Join(tempDir, "test.log")
-	
-	// Use environment variable for log file path
-	origEnv := os.Getenv("LOG_FILE")
+
+	originalEnv := os.Getenv("LOG_FILE")
 	os.Setenv("LOG_FILE", logPath)
 	defer func() {
-		if origEnv == "" {
+		if originalEnv == "" {
 			os.Unsetenv("LOG_FILE")
 		} else {
-			os.Setenv("LOG_FILE", origEnv)
+			os.Setenv("LOG_FILE", originalEnv)
 		}
 	}()
-	
-	// Setup logging
-	logFile := Setup()
+
+	logFile := SetupLogging()
 	if logFile != nil {
 		defer logFile.Close()
 	}
-	
-	// Write a test message
-	testMsg := "Test log message"
-	log.Println(testMsg)
-	
-	// For this test, we just verify logging works
-	// The actual file creation depends on the Setup implementation
+
+	testMessage := "Test log message"
+	log.Println(testMessage)
 }
 
-func TestSetup_MultiWriter(t *testing.T) {
-	// Create a temporary directory for test log files
+func TestSetupLogging_MultiWriter(t *testing.T) {
 	tempDir := t.TempDir()
 	logPath := filepath.Join(tempDir, "test.log")
-	
-	// Use environment variable
-	origEnv := os.Getenv("LOG_FILE")
+
+	originalEnv := os.Getenv("LOG_FILE")
 	os.Setenv("LOG_FILE", logPath)
 	defer func() {
-		if origEnv == "" {
+		if originalEnv == "" {
 			os.Unsetenv("LOG_FILE")
 		} else {
-			os.Setenv("LOG_FILE", origEnv)
+			os.Setenv("LOG_FILE", originalEnv)
 		}
 	}()
-	
-	// Capture stdout
-	origStdout := os.Stdout
-	r, w, _ := os.Pipe()
-	os.Stdout = w
+
+	originalStdout := os.Stdout
+	pipeReader, pipeWriter, _ := os.Pipe()
+	os.Stdout = pipeWriter
 	defer func() {
-		os.Stdout = origStdout
+		os.Stdout = originalStdout
 	}()
-	
-	// Setup logging
-	logFile := Setup()
+
+	logFile := SetupLogging()
 	if logFile != nil {
 		defer logFile.Close()
 	}
-	
-	// Write a test message
-	testMsg := "Multi-writer test"
-	log.Println(testMsg)
-	
-	// Close writer and read from pipe
-	w.Close()
-	stdout, _ := io.ReadAll(r)
-	
-	// Check stdout contains the message
-	if !strings.Contains(string(stdout), testMsg) {
+
+	testMessage := "Multi-writer test"
+	log.Println(testMessage)
+
+	pipeWriter.Close()
+	capturedOutput, _ := io.ReadAll(pipeReader)
+
+	if !strings.Contains(string(capturedOutput), testMessage) {
 		t.Error("Test message not found in stdout")
 	}
 }
 
 func TestLoggingIntegration(t *testing.T) {
-	// Create a buffer to capture log output
-	var buf strings.Builder
-	log.SetOutput(&buf)
-	defer log.SetOutput(os.Stderr) // Reset after test
-	
-	// Test various log scenarios
-	messages := []string{
+	var buffer strings.Builder
+	log.SetOutput(&buffer)
+	defer log.SetOutput(os.Stderr)
+
+	testMessages := []string{
 		"Starting bot",
 		"Processing command",
 		"Error occurred",
 		"Shutting down",
 	}
-	
-	for _, msg := range messages {
-		log.Println(msg)
+
+	for _, message := range testMessages {
+		log.Println(message)
 	}
-	
-	output := buf.String()
-	
-	// Verify all messages were logged
-	for _, msg := range messages {
-		if !strings.Contains(output, msg) {
-			t.Errorf("Expected log message not found: %s", msg)
+
+	logOutput := buffer.String()
+
+	for _, message := range testMessages {
+		if !strings.Contains(logOutput, message) {
+			t.Errorf("Expected log message not found: %s", message)
 		}
 	}
-	
-	// Verify log format
-	lines := strings.Split(strings.TrimSpace(output), "\n")
-	for i, line := range lines {
-		// Should have timestamp format: 2006/01/02 15:04:05
-		parts := strings.SplitN(line, " ", 3)
-		if len(parts) < 3 {
-			t.Errorf("Line %d doesn't have expected format: %s", i, line)
+
+	logLines := strings.Split(strings.TrimSpace(logOutput), "\n")
+	for lineIndex, logLine := range logLines {
+		lineParts := strings.SplitN(logLine, " ", 3)
+		if len(lineParts) < 3 {
+			t.Errorf("Line %d doesn't have expected format: %s", lineIndex, logLine)
 			continue
 		}
-		
-		// Try to parse timestamp
-		dateTime := parts[0] + " " + parts[1]
-		_, err := time.Parse("2006/01/02 15:04:05", dateTime)
-		if err != nil {
-			t.Errorf("Line %d has invalid timestamp: %s", i, dateTime)
+
+		timestampString := lineParts[0] + " " + lineParts[1]
+		_, parseError := time.Parse("2006/01/02 15:04:05", timestampString)
+		if parseError != nil {
+			t.Errorf("Line %d has invalid timestamp: %s", lineIndex, timestampString)
 		}
 	}
 }
 
 func TestConcurrentLogging(t *testing.T) {
-	// Create a buffer to capture log output
-	var buf strings.Builder
-	log.SetOutput(&buf)
-	defer log.SetOutput(os.Stderr) // Reset after test
-	
-	// Concurrent writes
-	done := make(chan bool)
-	messageCount := 100
-	
-	for i := 0; i < 10; i++ {
+	var buffer strings.Builder
+	log.SetOutput(&buffer)
+	defer log.SetOutput(os.Stderr)
+
+	completionChannel := make(chan bool)
+	totalMessageCount := 100
+	goroutineCount := 10
+	messagesPerGoroutine := totalMessageCount / goroutineCount
+
+	for goroutineIndex := 0; goroutineIndex < goroutineCount; goroutineIndex++ {
 		go func(goroutineID int) {
-			for j := 0; j < messageCount/10; j++ {
-				log.Printf("Goroutine %d message %d", goroutineID, j)
+			for messageIndex := 0; messageIndex < messagesPerGoroutine; messageIndex++ {
+				log.Printf("Goroutine %d message %d", goroutineID, messageIndex)
 			}
-			done <- true
-		}(i)
+			completionChannel <- true
+		}(goroutineIndex)
 	}
-	
-	// Wait for all goroutines
-	for i := 0; i < 10; i++ {
-		<-done
+
+	for goroutineIndex := 0; goroutineIndex < goroutineCount; goroutineIndex++ {
+		<-completionChannel
 	}
-	
-	output := buf.String()
-	
-	// Count lines (excluding empty ones)
-	lines := strings.Split(output, "\n")
-	lineCount := 0
-	for _, line := range lines {
-		if strings.TrimSpace(line) != "" {
-			lineCount++
+
+	logOutput := buffer.String()
+
+	logLines := strings.Split(logOutput, "\n")
+	actualLineCount := 0
+	for _, logLine := range logLines {
+		if strings.TrimSpace(logLine) != "" {
+			actualLineCount++
 		}
 	}
-	
-	// Should have all messages
-	if lineCount != messageCount {
-		t.Errorf("Expected %d log lines, got %d", messageCount, lineCount)
+
+	if actualLineCount != totalMessageCount {
+		t.Errorf("Expected %d log lines, got %d", totalMessageCount, actualLineCount)
 	}
-	
-	// Verify no garbled output
-	for i, line := range lines {
-		if line == "" {
+
+	for lineIndex, logLine := range logLines {
+		if logLine == "" {
 			continue
 		}
-		if !strings.Contains(line, "Goroutine") || !strings.Contains(line, "message") {
-			t.Errorf("Line %d appears garbled: %s", i, line)
+		if !strings.Contains(logLine, "Goroutine") || !strings.Contains(logLine, "message") {
+			t.Errorf("Line %d appears garbled: %s", lineIndex, logLine)
 		}
 	}
 }

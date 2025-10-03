@@ -12,7 +12,6 @@ import (
 	"ultra-telegram-bot/internal/config"
 )
 
-// TestConfig creates a configuration for testing
 func TestConfig() *config.Config {
 	return &config.Config{
 		GundamChance:   100,
@@ -21,142 +20,123 @@ func TestConfig() *config.Config {
 	}
 }
 
-// LogCapture captures log output during tests
+
 type LogCapture struct {
-	buf      *bytes.Buffer
-	original io.Writer
-	mu       sync.Mutex
+	buffer         *bytes.Buffer
+	originalWriter io.Writer
+	mutex          sync.Mutex
 }
 
-// NewLogCapture creates a new log capture
 func NewLogCapture() *LogCapture {
-	buf := &bytes.Buffer{}
 	return &LogCapture{
-		buf:      buf,
-		original: log.Writer(),
+		buffer:         &bytes.Buffer{},
+		originalWriter: log.Writer(),
 	}
 }
 
-// Start begins capturing logs
-func (lc *LogCapture) Start() {
-	lc.mu.Lock()
-	defer lc.mu.Unlock()
-	log.SetOutput(lc.buf)
+func (capture *LogCapture) Start() {
+	capture.mutex.Lock()
+	defer capture.mutex.Unlock()
+	log.SetOutput(capture.buffer)
 }
 
-// Stop stops capturing and restores original output
-func (lc *LogCapture) Stop() {
-	lc.mu.Lock()
-	defer lc.mu.Unlock()
-	log.SetOutput(lc.original)
+func (capture *LogCapture) Stop() {
+	capture.mutex.Lock()
+	defer capture.mutex.Unlock()
+	log.SetOutput(capture.originalWriter)
 }
 
-// String returns captured log content
-func (lc *LogCapture) String() string {
-	lc.mu.Lock()
-	defer lc.mu.Unlock()
-	return lc.buf.String()
+func (capture *LogCapture) String() string {
+	capture.mutex.Lock()
+	defer capture.mutex.Unlock()
+	return capture.buffer.String()
 }
 
-// Contains checks if log contains a string
-func (lc *LogCapture) Contains(s string) bool {
-	return bytes.Contains(lc.buf.Bytes(), []byte(s))
+func (capture *LogCapture) Contains(searchString string) bool {
+	return bytes.Contains(capture.buffer.Bytes(), []byte(searchString))
 }
 
-// Clear clears the captured logs
-func (lc *LogCapture) Clear() {
-	lc.mu.Lock()
-	defer lc.mu.Unlock()
-	lc.buf.Reset()
+func (capture *LogCapture) Clear() {
+	capture.mutex.Lock()
+	defer capture.mutex.Unlock()
+	capture.buffer.Reset()
 }
 
-// MockRandom provides deterministic random for testing
 type MockRandom struct {
-	values []int
-	index  int
-	mu     sync.Mutex
+	predeterminedValues []int
+	currentIndex        int
+	mutex               sync.Mutex
 }
 
-// NewMockRandom creates a new mock random
 func NewMockRandom(values ...int) *MockRandom {
 	return &MockRandom{
-		values: values,
-		index:  0,
+		predeterminedValues: values,
+		currentIndex:        0,
 	}
 }
 
-// Intn returns the next predetermined value
-func (mr *MockRandom) Intn(n int) int {
-	mr.mu.Lock()
-	defer mr.mu.Unlock()
-	
-	if len(mr.values) == 0 {
+func (mockRandom *MockRandom) Intn(maxValue int) int {
+	mockRandom.mutex.Lock()
+	defer mockRandom.mutex.Unlock()
+
+	if len(mockRandom.predeterminedValues) == 0 {
 		return 0
 	}
-	
-	val := mr.values[mr.index] % n
-	mr.index = (mr.index + 1) % len(mr.values)
-	return val
+
+	resultValue := mockRandom.predeterminedValues[mockRandom.currentIndex] % maxValue
+	mockRandom.currentIndex = (mockRandom.currentIndex + 1) % len(mockRandom.predeterminedValues)
+	return resultValue
 }
 
-// Reset resets the mock random to start
-func (mr *MockRandom) Reset() {
-	mr.mu.Lock()
-	defer mr.mu.Unlock()
-	mr.index = 0
+func (mockRandom *MockRandom) Reset() {
+	mockRandom.mutex.Lock()
+	defer mockRandom.mutex.Unlock()
+	mockRandom.currentIndex = 0
 }
 
-// SetMockRandom sets a mock random generator for testing
-// Note: This is a placeholder - actual implementation would use dependency injection
-func SetMockRandom(mr *MockRandom) func() {
-	// In real implementation, we would inject the random generator
-	// For now, just return a no-op cleanup function
+func SetMockRandom(mockRandom *MockRandom) func() {
 	return func() {}
 }
 
-// TempEnv temporarily sets environment variables for testing
-func TempEnv(t *testing.T, key, value string) func() {
-	t.Helper()
-	original, exists := os.LookupEnv(key)
-	os.Setenv(key, value)
-	
+func TempEnv(testContext *testing.T, environmentKey, environmentValue string) func() {
+	testContext.Helper()
+	originalValue, valueExists := os.LookupEnv(environmentKey)
+	os.Setenv(environmentKey, environmentValue)
+
 	return func() {
-		if exists {
-			os.Setenv(key, original)
+		if valueExists {
+			os.Setenv(environmentKey, originalValue)
 		} else {
-			os.Unsetenv(key)
+			os.Unsetenv(environmentKey)
 		}
 	}
 }
 
-// TempFile creates a temporary file for testing
-func TempFile(t *testing.T, content []byte) (string, func()) {
-	t.Helper()
-	
-	file, err := os.CreateTemp("", "test-*.jpg")
-	if err != nil {
-		t.Fatalf("Failed to create temp file: %v", err)
+func TempFile(testContext *testing.T, fileContent []byte) (string, func()) {
+	testContext.Helper()
+
+	tempFile, creationError := os.CreateTemp("", "test-*.jpg")
+	if creationError != nil {
+		testContext.Fatalf("Failed to create temp file: %v", creationError)
 	}
-	
-	if _, err := file.Write(content); err != nil {
-		file.Close()
-		os.Remove(file.Name())
-		t.Fatalf("Failed to write temp file: %v", err)
+
+	if _, writeError := tempFile.Write(fileContent); writeError != nil {
+		tempFile.Close()
+		os.Remove(tempFile.Name())
+		testContext.Fatalf("Failed to write temp file: %v", writeError)
 	}
-	
-	if err := file.Close(); err != nil {
-		os.Remove(file.Name())
-		t.Fatalf("Failed to close temp file: %v", err)
+
+	if closeError := tempFile.Close(); closeError != nil {
+		os.Remove(tempFile.Name())
+		testContext.Fatalf("Failed to close temp file: %v", closeError)
 	}
-	
-	return file.Name(), func() {
-		os.Remove(file.Name())
+
+	return tempFile.Name(), func() {
+		os.Remove(tempFile.Name())
 	}
 }
 
-// CreateTestImage creates a minimal valid JPEG for testing
 func CreateTestImage() []byte {
-	// Minimal valid JPEG (1x1 black pixel)
 	return []byte{
 		0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46,
 		0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01,
@@ -203,44 +183,41 @@ func CreateTestImage() []byte {
 	}
 }
 
-// AssertMessageContains checks if a message contains expected text
-func AssertMessageContains(t *testing.T, messages []interface{}, expected string) {
-	t.Helper()
-	
-	for _, msg := range messages {
-		// Check message text based on type
-		var text string
-		switch m := msg.(type) {
+func AssertMessageContains(testContext *testing.T, messages []interface{}, expectedText string) {
+	testContext.Helper()
+
+	for _, message := range messages {
+		var messageText string
+
+		switch typedMessage := message.(type) {
 		case map[string]interface{}:
-			if t, ok := m["text"].(string); ok {
-				text = t
-			} else if c, ok := m["caption"].(string); ok {
-				text = c
+			if textValue, hasText := typedMessage["text"].(string); hasText {
+				messageText = textValue
+			} else if captionValue, hasCaption := typedMessage["caption"].(string); hasCaption {
+				messageText = captionValue
 			}
 		case string:
-			text = m
+			messageText = typedMessage
 		}
-		
-		if strings.Contains(text, expected) {
+
+		if strings.Contains(messageText, expectedText) {
 			return
 		}
 	}
-	
-	t.Errorf("No message contains expected text: %s", expected)
+
+	testContext.Errorf("No message contains expected text: %s", expectedText)
 }
 
-// AssertNoError fails the test if an error occurred
-func AssertNoError(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatalf("Unexpected error: %v", err)
+func AssertNoError(testContext *testing.T, actualError error) {
+	testContext.Helper()
+	if actualError != nil {
+		testContext.Fatalf("Unexpected error: %v", actualError)
 	}
 }
 
-// AssertError fails the test if no error occurred
-func AssertError(t *testing.T, err error) {
-	t.Helper()
-	if err == nil {
-		t.Fatal("Expected error but got nil")
+func AssertError(testContext *testing.T, actualError error) {
+	testContext.Helper()
+	if actualError == nil {
+		testContext.Fatal("Expected error but got nil")
 	}
 }

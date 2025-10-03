@@ -31,35 +31,39 @@ func Load() *Config {
 }
 
 func LoadWithError() (*Config, error) {
-	cfg := &Config{}
+	configuration := &Config{}
 
-	if val, exists := os.LookupEnv("EASTER_EGG_CHANCE"); exists {
-		if parsed, err := strconv.Atoi(val); err == nil && parsed > 0 {
-			cfg.GundamChance = parsed
+	easterEggValue, easterEggExists := os.LookupEnv("EASTER_EGG_CHANCE")
+	if easterEggExists {
+		parsedEasterEgg, parseError := strconv.Atoi(easterEggValue)
+		if parseError == nil && parsedEasterEgg > 0 {
+			configuration.GundamChance = parsedEasterEgg
 		} else {
 			log.Printf("Invalid EASTER_EGG_CHANCE value, using default: %d", DefaultGundamChance)
-			cfg.GundamChance = DefaultGundamChance
+			configuration.GundamChance = DefaultGundamChance
 		}
 	} else {
-		cfg.GundamChance = DefaultGundamChance
+		configuration.GundamChance = DefaultGundamChance
 	}
 
-	if val, exists := os.LookupEnv("IMAGE_TEXT_SPLIT"); exists {
-		if parsed, err := strconv.Atoi(val); err == nil && parsed >= 0 && parsed <= 100 {
-			cfg.ImageTextSplit = parsed
+	imageSplitValue, imageSplitExists := os.LookupEnv("IMAGE_TEXT_SPLIT")
+	if imageSplitExists {
+		parsedImageSplit, parseError := strconv.Atoi(imageSplitValue)
+		if parseError == nil && parsedImageSplit >= 0 && parsedImageSplit <= 100 {
+			configuration.ImageTextSplit = parsedImageSplit
 		} else {
 			log.Printf("Invalid IMAGE_TEXT_SPLIT value, using default: %d", DefaultImageTextSplit)
-			cfg.ImageTextSplit = DefaultImageTextSplit
+			configuration.ImageTextSplit = DefaultImageTextSplit
 		}
 	} else {
-		cfg.ImageTextSplit = DefaultImageTextSplit
+		configuration.ImageTextSplit = DefaultImageTextSplit
 	}
 
-	cfg.Token = os.Getenv("TELEGRAM_BOT_TOKEN")
-	if cfg.Token == "" {
+	configuration.Token = os.Getenv("TELEGRAM_BOT_TOKEN")
+	if configuration.Token == "" {
 		return nil, fmt.Errorf("TELEGRAM_BOT_TOKEN environment variable is required")
 	}
 
-	log.Printf("Configuration loaded - Easter egg chance: 1/%d, Image/Text split: %d%%", cfg.GundamChance, cfg.ImageTextSplit)
-	return cfg, nil
+	log.Printf("Configuration loaded - Easter egg chance: 1/%d, Image/Text split: %d%%", configuration.GundamChance, configuration.ImageTextSplit)
+	return configuration, nil
 }
