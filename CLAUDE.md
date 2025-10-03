@@ -33,3 +33,4 @@
   - Retry logic: 3 attempts with exponential backoff (max 30s delay)
   - All handlers return errors for proper retry handling
   - Stats tracked in-memory (resets on restart)
+- do not mention about the easter egg in the README.md
