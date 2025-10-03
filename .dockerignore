@@ -1,0 +1,47 @@
+# Git files
+.git
+.gitignore
+
+# Docker files
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Development files
+.air.toml
+tmp/
+
+# Scripts (not needed in container)
+scripts/
+*.sh
+
+# Build artifacts
+ultra-telegram-bot
+
+# Test and coverage files
+*_test.go
+coverage.out
+coverage.html
+
+# Logs
+*.log
+logs/
+
+# Documentation
+*.md
+docs/
+
+# Environment files
+.env
+.env.*
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,11 @@
+services:
+  bot:
+    build: .
+    image: ultra-telegram-bot
+    container_name: ultra-telegram-bot
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - EASTER_EGG_CHANCE=${EASTER_EGG_CHANCE:-100}
+      - IMAGE_TEXT_SPLIT=${IMAGE_TEXT_SPLIT:-50}

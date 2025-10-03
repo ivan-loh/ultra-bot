@@ -3,7 +3,9 @@ ultra-telegram-bot
 tmp/
 
 # Environment files
-env
+.env
+.env.local
+.env.*.local
 
 # Log files
 *.log
@@ -33,3 +35,11 @@ Thumbs.db
 *.test
 *.out
 go.work
+
+# Test coverage
+coverage.out
+coverage.html
+*.coverprofile
+
+# Docker logs
+logs/
