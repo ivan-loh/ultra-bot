@@ -30,22 +30,6 @@ func (b *Bot) handleCommand(message *tgbotapi.Message) {
 			log.Printf("Sending random loading message")
 			b.sendLoadingMessage(message)
 		}
-	case "gundam":
-		if rand.Intn(100) < b.Config.ImageTextSplit {
-			log.Printf("Gundam image mode (%d%% chance)", b.Config.ImageTextSplit)
-			b.sendGundamImage(message)
-		} else {
-			log.Printf("Gundam text mode (%d%% chance)", 100-b.Config.ImageTextSplit)
-			b.sendGundamLoadingMessage(message)
-		}
-	case "zaku":
-		if rand.Intn(100) < b.Config.ImageTextSplit {
-			log.Printf("Zaku image mode (%d%% chance)", b.Config.ImageTextSplit)
-			b.sendZakuImage(message)
-		} else {
-			log.Printf("Zaku text mode (%d%% chance)", 100-b.Config.ImageTextSplit)
-			b.sendZakuLoadingMessage(message)
-		}
 	default:
 		log.Printf("Unknown command: /%s", cmd)
 	}

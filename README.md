@@ -146,5 +146,3 @@ Mock implementation (`MockBotAPI`) provides:
 Available bot commands:
 
 - `/ultra` or `/ultrathink` - Trigger response
-- `/gundam` - Themed response variant
-- `/zaku` - Alternative themed response
