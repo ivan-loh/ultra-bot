@@ -148,5 +148,3 @@ Available bot commands:
 - `/ultra` or `/ultrathink` - Trigger response
 - `/gundam` - Themed response variant
 - `/zaku` - Alternative themed response
-
-Note: `/stats` command documented but not yet implemented.
